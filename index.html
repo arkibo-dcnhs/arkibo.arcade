@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Arkibo Arcade</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+  <!-- (original chess includes kept — harmless if unused) -->
+  <link rel="stylesheet" href="https://unpkg.com/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css" />
+  <script src="https://unpkg.com/chess.js@1.0.0/chess.js"></script>
+  <script src="https://unpkg.com/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
+
+  <style>
+    :root{
+      --cream: #fffdf2;
+      --green-1: #2e7d32;
+      --green-2: #81c784;
+      --accent: #cfe9d3;
+      --card: #ffffff;
+    }
+
+    * {box-sizing: border-box;}
+    html,body{height:100%;}
+    body{
+      margin:0;
+      font-family:'Poppins',sans-serif;
+      background: linear-gradient(180deg, #f8fff5 0%, #fffef8 100%);
+      color: var(--green-1);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:16px;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      text-transform:uppercase;
+    }
+
+    /* App container sized for phones */
+    .app {
+      width:100%;
+      max-width:420px;
+      background: var(--card);
+      border-radius:18px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+      padding:16px;
+      position:relative;
+    }
+
+    .logo {
+      display:block;
+      margin:8px auto 6px auto;
+      width:120px;
+      height:120px;
+      object-fit:cover;
+      border-radius:20px;
+      border:6px solid rgba(255,255,255,0.6);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+    }
+
+    h1, h2 {
+      font-weight:700;
+      letter-spacing:1px;
+      margin:6px 0 12px 0;
+      font-size:18px;
+      text-align:center;
+    }
+
+    .menu-buttons {
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      padding:6px 8px 18px 8px;
+    }
+
+    .btn {
+      border: none;
+      background: linear-gradient(180deg, var(--green-2), #9ccc65);
+      color: #053608;
+      padding:14px;
+      border-radius:12px;
+      font-weight:700;
+      font-size:14px;
+      cursor:pointer;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.06);
+    }
+    .btn.ghost {
+      background: transparent;
+      border:2px solid var(--green-2);
+      color: var(--green-1);
+    }
+
+    /* screens */
+    .screen { display:none; padding:8px; }
+    .screen.active { display:block; }
+
+    .top-row {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:8px;
+      margin-bottom:8px;
+    }
+
+    .icon-large {
+      width:72px;
+      height:72px;
+      object-fit:cover;
+      border-radius:20px;
+      border:6px solid rgba(255,255,255,0.6);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+    }
+
+    .icon-medium {
+      width:56px;
+      height:56px;
+      object-fit:cover;
+      border-radius:16px;
+      border:5px solid rgba(255,255,255,0.6);
+    }
+
+    .small {
+      font-size:12px;
+      opacity:0.85;
+    }
+
+    /* Quiz layout */
+    .quiz-card {
+      background: var(--accent);
+      border-radius:12px;
+      padding:12px;
+      margin-bottom:10px;
+    }
+    .question {
+      font-size:14px;
+      margin-bottom:8px;
+      min-height:44px;
+    }
+    .choices { display:flex; flex-direction:column; gap:8px; }
+    .choice-btn {
+      background:white;
+      border-radius:10px;
+      padding:10px;
+      border:1px solid rgba(0,0,0,0.06);
+      font-weight:600;
+      cursor:pointer;
+    }
+    input[type="text"].answer-typed {
+      width:100%;
+      padding:10px;
+      border-radius:10px;
+      border:1px solid rgba(0,0,0,0.08);
+      font-weight:600;
+      text-transform:none; /* typed answers keep case */
+    }
+
+    .controls { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+    .controls .small-btn {
+      padding:8px 10px;
+      border-radius:10px;
+      border:none;
+      background:var(--green-2);
+      color:#053608;
+      font-weight:700;
+      cursor:pointer;
+    }
+
+    .score-timer {
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      margin-top:10px;
+    }
+
+    /* Tic Tac Toe board (replaces chess) */
+    #board {
+      max-width:360px;
+      margin:8px auto;
+    }
+    .ttt-board {
+      display:grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap:8px;
+      max-width:320px;
+      margin:8px auto;
+    }
+    .ttt-cell {
+      background: var(--accent);
+      height:90px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:48px;
+      font-weight:800;
+      border-radius:10px;
+      cursor:pointer;
+      user-select:none;
+      text-transform:uppercase;
+      color:var(--green-1);
+    }
+    .ttt-cell.disabled { cursor:not-allowed; opacity:0.8; }
+
+    /* Bone Rush */
+    .word-display {
+      font-size:20px;
+      font-weight:800;
+      margin:8px 0;
+      min-height:40px;
+    }
+
+    .center { text-align:center; }
+
+    .footer-row {
+      display:flex;
+      justify-content:space-between;
+      gap:8px;
+      margin-top:12px;
+    }
+
+    @media(min-width:420px){
+      .app { padding:20px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- MAIN MENU -->
+    <div id="menu" class="screen active">
+      <img class="logo" src="https://i.imgur.com/gguUeAe.png" alt="Arkibo Arcade Logo" />
+      <h1>WELCOME TO ARKIBO ARCADE!</h1>
+
+      <div class="menu-buttons">
+        <button class="btn" id="to-quiz">QUIZME</button>
+        <button class="btn" id="to-chess">TIC-TAC-KIBO</button>
+        <button class="btn" id="to-bone">KIBO BONE RUSH</button>
+      </div>
+
+      <p class="small center">    nlnm dvlp</p>
+    </div>
+
+    <!-- QUIZ SCREEN -->
+    <div id="quiz-screen" class="screen">
+      <div class="top-row">
+        <img src="https://i.imgur.com/gguUeAe.png" alt="logo" class="icon-medium" />
+        <div style="flex:1;margin-left:8px;">
+          <h2 style="margin:0">QUIZME</h2>
+          <div class="small">Type answer OR multiple choice • 5:00 timer</div>
+        </div>
+        <div style="text-align:right;">
+          <div class="small">SCORE</div>
+          <div id="quiz-score" style="font-weight:800">0 / 0</div>
+        </div>
+      </div>
+
+      <div class="quiz-card">
+        <div class="question" id="quiz-question">Loading question…</div>
+
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <button class="small-btn controls-toggle" id="mode-type">TYPE ANSWER</button>
+          <button class="small-btn controls-toggle ghost" id="mode-mc">MULTIPLE CHOICE</button>
+          <button class="small-btn" id="quiz-start">START (5:00)</button>
+        </div>
+
+        <div id="quiz-interaction">
+          <!-- will be populated by JS: either input[type=text] or MC buttons -->
+        </div>
+
+        <div class="controls">
+          <button class="small-btn" id="quiz-next">SUBMIT & NEXT</button>
+          <button class="small-btn ghost" id="quiz-skip">SKIP</button>
+          <button class="small-btn ghost" id="quiz-back">BACK TO MENU</button>
+        </div>
+
+        <div class="score-timer">
+          <div class="small">Correct: <span id="quiz-correct">0</span></div>
+          <div class="small">Time Left: <span id="quiz-timer">05:00</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TIC-TAC-KIBO SCREEN (replaces chess screen) -->
+    <div id="chess-screen" class="screen">
+      <div class="top-row">
+        <img src="https://i.imgur.com/3npgp4h.png" alt="Tic-Tac-Kibo Icon" class="icon-large" />
+        <div style="flex:1;margin-left:8px;">
+          <h2 style="margin:0">TIC-TAC-KIBO</h2>
+          <div class="small">Two-player local • Pass & Play</div>
+        </div>
+        <div style="text-align:right;">
+          <button class="small-btn" id="chess-home">Menu</button>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;justify-content:center;margin-bottom:8px;">
+        <!-- kept layout simple (two-player) -->
+        <div></div>
+      </div>
+
+      <div id="board" aria-label="tic-tac-toe board">
+        <div class="ttt-board" id="ttt-board"></div>
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center;">
+        <button class="small-btn" id="reset-chess">RESET</button>
+        <div class="small" id="chess-status" style="align-self:center">Turn: X</div>
+      </div>
+    </div>
+
+    <!-- BONE RUSH SCREEN -->
+    <div id="bone-screen" class="screen">
+      <div class="top-row">
+        <img src="https://i.imgur.com/V6qQgi1.png" alt="kibo bone" class="icon-large" />
+        <div style="flex:1;margin-left:8px;">
+          <h2 style="margin:0">KIBO BONE RUSH</h2>
+          <div class="small">TYPE THE WORDS • 5:00 TIMER • 100 WORDS</div>
+        </div>
+        <div style="text-align:right;">
+          <button class="small-btn" id="bone-home">Menu</button>
+        </div>
+      </div>
+
+      <div class="quiz-card center">
+        <div class="small">TYPE THIS WORD ACCURATELY</div>
+        <div class="word-display" id="bone-word">—</div>
+        <input type="text" id="bone-input" class="answer-typed" placeholder="Type here (case-insensitive)" autocomplete="off" />
+        <div style="margin-top:10px;">
+          <button class="small-btn" id="bone-start">START (5:00)</button>
+          <button class="small-btn ghost" id="bone-skip">SKIP WORD</button>
+        </div>
+
+        <div class="score-timer" style="margin-top:10px;">
+          <div class="small">Bones: <span id="bone-score">0</span></div>
+          <div class="small">Time Left: <span id="bone-timer">05:00</span></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /* -------------------------
+       Basic navigation
+    --------------------------*/
+    const screens = {
+      menu: document.getElementById('menu'),
+      quiz: document.getElementById('quiz-screen'),
+      chess: document.getElementById('chess-screen'),
+      bone: document.getElementById('bone-screen'),
+    };
+
+    document.getElementById('to-quiz').addEventListener('click', ()=>show('quiz'));
+    document.getElementById('to-chess').addEventListener('click', ()=>show('chess'));
+    document.getElementById('to-bone').addEventListener('click', ()=>show('bone'));
+    document.getElementById('quiz-back').addEventListener('click', ()=>show('menu'));
+    document.getElementById('chess-home').addEventListener('click', ()=>show('menu'));
+    document.getElementById('bone-home').addEventListener('click', ()=>show('menu'));
+
+    function show(name){
+      Object.values(screens).forEach(s=>s.classList.remove('active'));
+      screens[name].classList.add('active');
+    }
+
+    /* -------------------------
+       QUIZME Implementation
+       50 questions (mixed)
+    --------------------------*/
+    const quizQuestions = [
+      // 50 questions created: mixture of GK, Science, Math, English
+      {q:"What is the capital city of Japan?", a:"Tokyo", choices:["Kyoto","Tokyo","Osaka","Hiroshima"]},
+      {q:"Who painted the Mona Lisa?", a:"Leonardo da Vinci", choices:["Pablo Picasso","Leonardo da Vinci","Vincent van Gogh","Claude Monet"]},
+      {q:"What is the chemical symbol for water?", a:"H2O", choices:["CO2","H2O","O2","NaCl"]},
+      {q:"What is 12 × 12?", a:"144", choices:["144","124","132","154"]},
+      {q:"Which organ pumps blood through the body?", a:"Heart", choices:["Liver","Lung","Heart","Kidney"]},
+      {q:"What language is primarily spoken in Brazil?", a:"Portuguese", choices:["Spanish","Portuguese","French","English"]},
+      {q:"What gas do humans breathe out?", a:"Carbon dioxide", choices:["Oxygen","Nitrogen","Carbon dioxide","Helium"]},
+      {q:"What is the largest planet in our solar system?", a:"Jupiter", choices:["Mars","Earth","Saturn","Jupiter"]},
+      {q:"If x + 7 = 12, what is x?", a:"5", choices:["4","5","6","7"]},
+      {q:"What is the opposite of 'ancient'?", a:"Modern", choices:["Old","Recent","Modern","Historic"]},
+      {q:"Who wrote '1984'?", a:"George Orwell", choices:["Aldous Huxley","George Orwell","Ray Bradbury","J. K. Rowling"]},
+      {q:"What do bees produce?", a:"Honey", choices:["Milk","Honey","Wax","Silk"]},
+      {q:"What is 9 squared?", a:"81", choices:["72","81","90","99"]},
+      {q:"A polygon with 4 equal sides and angles is a?", a:"Square", choices:["Rectangle","Rhombus","Square","Trapezoid"]},
+      {q:"Which country gifted the Statue of Liberty to the USA?", a:"France", choices:["Spain","France","England","Italy"]},
+      {q:"What is the main gas in Earth's atmosphere?", a:"Nitrogen", choices:["Oxygen","Nitrogen","Carbon dioxide","Hydrogen"]},
+      {q:"What is the boiling point of water at sea level in °C?", a:"100", choices:["90","95","100","105"]},
+      {q:"What language's alphabet is Cyrillic?", a:"Russian", choices:["Japanese","Greek","Russian","Arabic"]},
+      {q:"Solve: 7 × 8", a:"56", choices:["54","56","58","60"]},
+      {q:"Synonym for 'happy'?", a:"Joyful", choices:["Sad","Angry","Joyful","Tired"]},
+      {q:"Who discovered penicillin?", a:"Alexander Fleming", choices:["Marie Curie","Alexander Fleming","Louis Pasteur","Gregor Mendel"]},
+      {q:"What is the freezing point of water in °C?", a:"0", choices:["-10","0","10","32"]},
+      {q:"What is the smallest prime number?", a:"2", choices:["1","2","3","5"]},
+      {q:"What is the plural of 'mouse'?", a:"Mice", choices:["Mouses","Mice","Mices","Mouse"]},
+      {q:"What is 15% of 200?", a:"30", choices:["20","25","30","35"]},
+      {q:"Which metal is liquid at room temperature?", a:"Mercury", choices:["Gold","Mercury","Iron","Aluminum"]},
+      {q:"What is the study of living organisms called?", a:"Biology", choices:["Chemistry","Geology","Biology","Physics"]},
+      {q:"What does DNA stand for (two-word recognized)?", a:"Deoxyribonucleic acid", choices:["Ribonucleic acid","Deoxyribonucleic acid","Deoxy acid","Nucleic acid"]},
+      {q:"What is the value of pi (approx to 2 decimals)?", a:"3.14", choices:["3.14","2.72","1.62","4.13"]},
+      {q:"What is the antonym of 'scarce'?", a:"Abundant", choices:["Rare","Abundant","Little","Empty"]},
+      {q:"Which planet has rings famously?", a:"Saturn", choices:["Mars","Venus","Saturn","Mercury"]},
+      {q:"What instrument measures temperature?", a:"Thermometer", choices:["Barometer","Thermometer","Hygrometer","Altimeter"]},
+      {q:"What is 1000 divided by 25?", a:"40", choices:["25","35","40","50"]},
+      {q:"What is the base unit of electricity?", a:"Ampere", choices:["Volt","Ohm","Ampere","Watt"]},
+      {q:"Which ocean is the largest?", a:"Pacific", choices:["Atlantic","Indian","Pacific","Arctic"]},
+      {q:"Complete the proverb: 'A picture is worth a ___ of words.'", a:"Thousand", choices:["Hundred","Million","Thousand","Dozen"]},
+      {q:"What kind of triangle has all equal sides?", a:"Equilateral", choices:["Isosceles","Scalene","Right","Equilateral"]},
+      {q:"Who is the author of 'Pride and Prejudice'?", a:"Jane Austen", choices:["Mary Shelley","Jane Austen","Charlotte Brontë","Emily Brontë"]},
+      {q:"What is the chemical symbol for gold?", a:"Au", choices:["Ag","Au","Gd","Ga"]},
+      {q:"What is 3/4 as a decimal?", a:"0.75", choices:["0.25","0.5","0.75","0.85"]},
+      {q:"Which organ is responsible for filtering blood?", a:"Kidney", choices:["Heart","Liver","Kidney","Spleen"]},
+      {q:"Which continent is Egypt in?", a:"Africa", choices:["Asia","Europe","Africa","South America"]},
+      {q:"What is the past tense of 'teach'?", a:"Taught", choices:["Teach","Taught","Teached","Teaching"]},
+      {q:"If a car travels 60 km in 1 hour, what's its speed in m/s? (approx)", a:"16.67", choices:["10","16.67","60","100"]},
+      {q:"What is an antonym for 'transparent'?", a:"Opaque", choices:["Clear","Translucent","Opaque","Thin"]},
+      {q:"Which scientist proposed the law of gravity?", a:"Isaac Newton", choices:["Albert Einstein","Isaac Newton","Galileo","Kepler"]},
+      {q:"What is the currency of Japan?", a:"Yen", choices:["Dollar","Euro","Yen","Won"]},
+      {q:"What literary device uses 'like' or 'as'?", a:"Simile", choices:["Metaphor","Alliteration","Simile","Personification"]},
+      {q:"What is 11 × 11?", a:"121", choices:["111","121","131","141"]},
+      {q:"What does 'CPU' stand for?", a:"Central Processing Unit", choices:["Central Processing Unit","Computer Power Unit","Control Processing Unit","Core Power Unit"]},
+      {q:"What is the rectangular prism volume formula?", a:"Length × Width × Height", choices:["L+W+H","L×W×H","2(L+W+H)","(L×W)/H"]},
+    ];
+
+    let quizIndex = 0;
+    let quizCorrect = 0;
+    let quizMode = 'type'; // 'type' or 'mc'
+    let quizTimer = null;
+    let quizTimeLeft = 300; // seconds (5 minutes)
+    let quizStarted = false;
+
+    // DOM
+    const qQuestion = document.getElementById('quiz-question');
+    const qInteraction = document.getElementById('quiz-interaction');
+    const qScore = document.getElementById('quiz-score');
+    const qCorrect = document.getElementById('quiz-correct');
+    const qTimer = document.getElementById('quiz-timer');
+
+    const modeTypeBtn = document.getElementById('mode-type');
+    const modeMcBtn = document.getElementById('mode-mc');
+    modeTypeBtn.addEventListener('click', ()=>setMode('type'));
+    modeMcBtn.addEventListener('click', ()=>setMode('mc'));
+
+    document.getElementById('quiz-start').addEventListener('click', ()=>startQuiz());
+    document.getElementById('quiz-next').addEventListener('click', ()=>submitAnswer());
+    document.getElementById('quiz-skip').addEventListener('click', ()=>skipQuestion());
+
+    function setMode(m){
+      quizMode = m;
+      if(m==='type'){
+        modeTypeBtn.classList.remove('ghost');
+        modeMcBtn.classList.add('ghost');
+      } else {
+        modeTypeBtn.classList.add('ghost');
+        modeMcBtn.classList.remove('ghost');
+      }
+      renderInteraction();
+    }
+
+    function renderInteraction(){
+      const q = quizQuestions[quizIndex];
+      qQuestion.textContent = `${quizIndex+1}. ${q.q}`;
+      if(quizMode === 'type'){
+        qInteraction.innerHTML = `<input id="typed-answer" class="answer-typed" type="text" placeholder="Type exact answer (no punctuation required)" />`;
+        document.getElementById('typed-answer').focus();
+      } else {
+        // multiple choice - shuffle choices
+        const choices = [...q.choices];
+        shuffleArray(choices);
+        qInteraction.innerHTML = `<div class="choices">${choices.map((c,i)=>`<button class="choice-btn" data-choice="${c}">${c}</button>`).join('')}</div>`;
+        document.querySelectorAll('.choice-btn').forEach(b=>{
+          b.addEventListener('click', ()=> {
+            document.querySelectorAll('.choice-btn').forEach(x=>x.style.background='white');
+            b.style.background = '#d0f0d6';
+            b.setAttribute('data-selected','1');
+          });
+        });
+      }
+      qScore.textContent = `${quizCorrect} / ${quizQuestions.length}`;
+    }
+
+    function startQuiz(){
+      if(quizStarted) return;
+      quizStarted = true;
+      quizIndex = 0; quizCorrect = 0; quizTimeLeft = 300;
+      qCorrect.textContent = quizCorrect;
+      qScore.textContent = `${quizCorrect} / ${quizQuestions.length}`;
+      setMode(quizMode); // renders first question
+      if(quizTimer) clearInterval(quizTimer);
+      quizTimer = setInterval(()=>{
+        quizTimeLeft--;
+        updateQuizTimer();
+        if(quizTimeLeft <= 0){
+          clearInterval(quizTimer);
+          endQuiz();
+        }
+      }, 1000);
+      updateQuizTimer();
+    }
+
+    function updateQuizTimer(){
+      const mm = String(Math.floor(quizTimeLeft/60)).padStart(2,'0');
+      const ss = String(quizTimeLeft%60).padStart(2,'0');
+      qTimer.textContent = `${mm}:${ss}`;
+    }
+
+    function submitAnswer(){
+      if(!quizStarted) return;
+      const q = quizQuestions[quizIndex];
+      let correct = false;
+      if(quizMode === 'type'){
+        const typed = document.getElementById('typed-answer').value.trim().toLowerCase();
+        if(!typed) {
+          // treat as skip if empty
+        } else {
+          const ansNormalized = q.a.toString().trim().toLowerCase();
+          if(typed === ansNormalized) correct = true;
+        }
+      } else {
+        const selected = document.querySelector('.choice-btn[data-selected="1"]');
+        if(selected && selected.dataset.choice){
+          if(selected.dataset.choice.toLowerCase() === q.a.toLowerCase()) correct = true;
+        }
+      }
+
+      if(correct){
+        quizCorrect++;
+        qCorrect.textContent = quizCorrect;
+      }
+
+      quizIndex++;
+      if(quizIndex >= quizQuestions.length){
+        endQuiz();
+      } else {
+        renderInteraction();
+      }
+      qScore.textContent = `${quizCorrect} / ${quizQuestions.length}`;
+    }
+
+    function skipQuestion(){
+      if(!quizStarted) return;
+      quizIndex++;
+      if(quizIndex >= quizQuestions.length) endQuiz();
+      else renderInteraction();
+    }
+
+    function endQuiz(){
+      quizStarted = false;
+      qInteraction.innerHTML = `<div class="center"><strong>QUIZ OVER</strong><div style="margin-top:8px">Final Score: ${quizCorrect} / ${quizQuestions.length}</div></div>`;
+      qQuestion.textContent = `Quiz finished`;
+      qTimer.textContent = '00:00';
+      clearInterval(quizTimer);
+    }
+
+    // shuffle util
+    function shuffleArray(a){
+      for(let i=a.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i],a[j]]=[a[j],a[i]];
+      }
+      return a;
+    }
+
+    // initialize
+    renderInteraction();
+
+    /* -------------------------
+       KIBO BONE RUSH
+       100 words, 5 minute timer
+    --------------------------*/
+    const boneWords = [
+      "psychology","acknowledgement","metamorphosis","philology","hippopotomonstrosesquipedaliophobia",
+      "supercalifragilisticexpialidocious","knowledge","neuroscience","encyclopedia","transformation",
+      "synchronization","architecture","bioluminescence","cryptography","photosynthesis",
+      "quantification","heterogeneous","interpretation","circumstantial","anthropology",
+      "plethora","juxtaposition","ubiquitous","lexicography","methodology",
+      "algorithm","polymorphism","concatenation","homeostasis","epistemology",
+      "polyhedron","isosceles","parallelogram","conscientious","benevolent",
+      "idiosyncratic","onomatopoeia","extraterrestrial","microorganism","electromagnetic",
+      "rendezvous","camouflage","meticulous","sagacious","omniscient",
+      "philanthropy","dichotomy","ameliorate","ubiquity","reminiscence",
+      "circuitous","lexical","phonetics","mellifluous","gregarious",
+      "hierarchical","insurmountable","juvenescent","kaleidoscope","lithography",
+      "magnanimous","nefarious","obfuscation","parsimonious","quintessential",
+      "resilience","subliminal","transcendental","unprecedented","veneration",
+      "wanderlust","xenophobia","yesteryear","zealousness","ambidextrous",
+      "belligerent","concupiscence","deleterious","effervescent","fortuitous",
+      "grandiloquent","harbinger","impervious","juxtapose","keen",
+      "labyrinthine","multifarious","nonchalant","obsequious","perspicacious",
+      "quixotic","retrospective","soliloquy","temerity","ubiquitousness",
+      "vituperative","whimsical","xylophone","yearning","zenith"
+    ]; // 100 words (some long/complex)
+
+    let boneIndex = 0;
+    let boneScore = 0;
+    let boneTimer = null;
+    let boneTimeLeft = 300;
+    let boneStarted = false;
+
+    const boneWordEl = document.getElementById('bone-word');
+    const boneInput = document.getElementById('bone-input');
+    const boneScoreEl = document.getElementById('bone-score');
+    const boneTimerEl = document.getElementById('bone-timer');
+
+    document.getElementById('bone-start').addEventListener('click', ()=>startBone());
+    document.getElementById('bone-skip').addEventListener('click', ()=>skipBone());
+    boneInput.addEventListener('keyup', (e)=> {
+      if(e.key === 'Enter') checkBone();
+    });
+
+    function startBone(){
+      if(boneStarted) return;
+      boneStarted = true;
+      boneIndex = 0; boneScore = 0; boneTimeLeft = 300;
+      boneScoreEl.textContent = boneScore;
+      shuffleArray(boneWords);
+      showBoneWord();
+      if(boneTimer) clearInterval(boneTimer);
+      boneTimer = setInterval(()=>{
+        boneTimeLeft--;
+        updateBoneTimer();
+        if(boneTimeLeft<=0){
+          clearInterval(boneTimer);
+          finishBone();
+        }
+      },1000);
+      updateBoneTimer();
+      boneInput.focus();
+    }
+
+    function updateBoneTimer(){
+      const mm = String(Math.floor(boneTimeLeft/60)).padStart(2,'0');
+      const ss = String(boneTimeLeft%60).padStart(2,'0');
+      boneTimerEl.textContent = `${mm}:${ss}`;
+    }
+
+    function showBoneWord(){
+      if(boneIndex >= boneWords.length){
+        finishBone();
+        return;
+      }
+      boneWordEl.textContent = boneWords[boneIndex];
+      boneInput.value = '';
+      boneInput.focus();
+    }
+
+    function checkBone(){
+      if(!boneStarted) return;
+      const typed = boneInput.value.trim().toLowerCase();
+      const target = boneWords[boneIndex].toLowerCase();
+      if(typed === target && typed.length>0){
+        boneScore++;
+        boneScoreEl.textContent = boneScore;
+        boneIndex++;
+        showBoneWord();
+      }
+    }
+
+    function skipBone(){
+      if(!boneStarted) return;
+      boneIndex++;
+      showBoneWord();
+    }
+
+    function finishBone(){
+      boneStarted = false;
+      boneWordEl.textContent = 'TIME UP';
+      boneInput.value = '';
+      boneTimerEl.textContent = '00:00';
+      alert(`Time over! Bones collected: ${boneScore}`);
+    }
+
+    /* -------------------------
+       TIC-TAC-KIBO (two-player Tic-Tac-Toe)
+       Replaces chess functionality — local 2-player game
+    --------------------------*/
+    const tttBoardEl = document.getElementById('ttt-board');
+    const tttStatusEl = document.getElementById('chess-status'); // re-using this element for status
+    const tttResetBtn = document.getElementById('reset-chess');
+
+    let tttState = ["","","","","","","","",""]; // 9 cells
+    let tttCurrent = "X";
+    let tttFinished = false;
+
+    const winLines = [
+      [0,1,2],[3,4,5],[6,7,8],
+      [0,3,6],[1,4,7],[2,5,8],
+      [0,4,8],[2,4,6]
+    ];
+
+    function renderTTT(){
+      tttBoardEl.innerHTML = "";
+      for(let i=0;i<9;i++){
+        const cell = document.createElement('div');
+        cell.className = 'ttt-cell' + (tttState[i] ? ' disabled' : '');
+        cell.dataset.index = i;
+        cell.textContent = tttState[i];
+        cell.addEventListener('click', ()=>onCellClick(i));
+        tttBoardEl.appendChild(cell);
+      }
+      updateTTTStatus();
+    }
+
+    function onCellClick(i){
+      if(tttFinished) return;
+      if(tttState[i]) return;
+      tttState[i] = tttCurrent;
+      checkTTTWin();
+      if(!tttFinished){
+        tttCurrent = (tttCurrent === "X") ? "O" : "X";
+      }
+      renderTTT();
+    }
+
+    function checkTTTWin(){
+      for(const [a,b,c] of winLines){
+        if(tttState[a] && tttState[a] === tttState[b] && tttState[a] === tttState[c]){
+          tttFinished = true;
+          tttStatusEl.textContent = `Player ${tttState[a]} wins!`;
+          highlightWin([a,b,c]);
+          return;
+        }
+      }
+      if(!tttState.includes("")){
+        tttFinished = true;
+        tttStatusEl.textContent = `It's a draw!`;
+        return;
+      }
+      // otherwise update status to next turn
+      updateTTTStatus();
+    }
+
+    function highlightWin(indices){
+      // simple highlight by changing background on the winning cells
+      const all = tttBoardEl.querySelectorAll('.ttt-cell');
+      indices.forEach(i=>{
+        if(all[i]) all[i].style.background = '#f6f669';
+      });
+    }
+
+    function updateTTTStatus(){
+      if(tttFinished) return;
+      tttStatusEl.textContent = `Turn: ${tttCurrent}`;
+    }
+
+    tttResetBtn.addEventListener('click', ()=>{
+      tttState = ["","","","","","","","",""];
+      tttCurrent = "X";
+      tttFinished = false;
+      // clear any custom highlights
+      renderTTT();
+    });
+
+    // initialize TTT board on load
+    renderTTT();
+
+    /* -------------------------
+       put app in menu initially
+    --------------------------*/
+    show('menu');
+
+  </script>
+</body>
+</html>
